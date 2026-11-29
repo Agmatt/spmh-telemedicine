@@ -5,12 +5,19 @@ import {
   formatNairobiDate,
   formatNairobiTime,
 } from '../../lib/booking';
+import {
+  fetchMyAppointments,
+  fetchMyPrescriptions,
+  formatNairobiDate,
+  formatNairobiTime,
+} from '../../lib/booking';
 import { useIdleLogout } from '../../lib/useIdleLogout';
 
 export default function PortalDashboard() {
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [appointments, setAppointments] = useState([]);
+  const [prescriptions, setPrescriptions] = useState([]);
   const [error, setError] = useState(null);
 
   useIdleLogout();
@@ -39,6 +46,7 @@ if ((data.session.user.app_metadata?.role ?? 'patient') !== 'patient') {
             'there',
         );
         setAppointments(await fetchMyAppointments());
+        setPrescriptions(await fetchMyPrescriptions());
       } catch (e) {
         setError(e.message);
       } finally {
@@ -129,6 +137,65 @@ if ((data.session.user.app_metadata?.role ?? 'patient') !== 'patient') {
           ))}
         </div>
       </section>
+      {prescriptions.length > 0 && (
+        <section className='mt-10'>
+          <h2 className='font-display-bold text-xl text-secondary'>
+            My Prescriptions
+          </h2>
+          <div className='mt-4 space-y-3'>
+            {prescriptions.map((rx) => (
+              <div
+                key={rx.id}
+                className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-5'>
+                <div>
+                  <p className='font-semibold text-slate-900'>
+                    {rx.doctor_name}
+                  </p>
+                  <p className='mt-1 text-xs text-muted'>
+                    {rx.specialty_name} · Issued{' '}
+                    {formatNairobiDate(rx.issued_at)}
+                  </p>
+                </div>
+                <button
+                  onClick={async () => {
+                    const {
+                      data: { session },
+                    } = await supabase.auth.getSession();
+                    const res = await fetch(`/api/prescriptions/${rx.id}.pdf`, {
+                      headers: {
+                        Authorization: `Bearer ${session?.access_token}`,
+                      },
+                    });
+                    if (!res.ok)
+                      return alert('Failed to download prescription');
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `SPMH-Prescription-${rx.id.slice(0, 8)}.pdf`;
+                    a.click();
+                  }}
+                  className='inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-dark'>
+                  <svg
+                    className='h-4 w-4'
+                    xmlns='http://www.w3.org/2000/svg'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'>
+                    <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
+                    <polyline points='7 10 12 15 17 10' />
+                    <line x1='12' x2='12' y1='15' y2='3' />
+                  </svg>
+                  Download PDF
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

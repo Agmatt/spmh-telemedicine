@@ -167,3 +167,30 @@ export function formatNairobiDayKey(iso: string): string {
     timeZone: 'Africa/Nairobi',
   });
 }
+export interface PrescriptionSummary {
+  id: string;
+  issued_at: string;
+  doctor_name: string;
+  specialty_name: string;
+}
+
+export async function fetchMyPrescriptions(): Promise<PrescriptionSummary[]> {
+  const { data, error } = await supabase
+    .from('prescriptions')
+    .select(
+      `
+      id, issued_at,
+      doctors(profiles(full_name), specialties(name))
+    `,
+    )
+    .order('issued_at', { ascending: false });
+
+  if (error) throw error;
+
+  return (data ?? []).map((row: any) => ({
+    id: row.id,
+    issued_at: row.issued_at,
+    doctor_name: row.doctors?.profiles?.full_name ?? 'SPMH Doctor',
+    specialty_name: row.doctors?.specialties?.name ?? 'Consultation',
+  }));
+}
