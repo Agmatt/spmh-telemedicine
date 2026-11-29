@@ -152,7 +152,7 @@ export default function ConsultationView({ appointmentId }) {
           {roomUrl ? (
             <iframe
               src={roomUrl}
-              allow='camera; microphone; fullscreen; display-capture; autoplay'
+              allow='camera; microphone; fullscreen; display-capture; autoplay; clipboard-write'
               className='w-full h-full border-0'
               style={{ minHeight: '400px' }}
             />

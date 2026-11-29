@@ -66,8 +66,9 @@ export default function PatientCallView({ appointmentId }) {
       </div>
       <iframe
         src={roomUrl}
-        allow='camera; microphone; fullscreen; speaker; display-capture'
-        className='flex-1 w-full border-0'
+        allow='camera; microphone; fullscreen; display-capture; autoplay; clipboard-write'
+        className='w-full h-full border-0'
+        style={{ minHeight: '400px' }}
       />
     </div>
   );
